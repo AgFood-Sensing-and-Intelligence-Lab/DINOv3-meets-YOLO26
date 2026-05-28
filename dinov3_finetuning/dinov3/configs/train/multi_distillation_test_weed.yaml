@@ -1,0 +1,125 @@
+MODEL:
+  META_ARCHITECTURE: MultiDistillationMetaArch
+multidistillation:
+  enabled: true
+  # global_batch_size: 256
+  # global_batch_size: 108
+  # global_batch_size: 96
+  # global_batch_size: 64
+  global_batch_size: 48
+  # global_batch_size: 16
+  # global_batch_size: 4
+  
+
+  students:
+  # - name: vitt
+  #   config_path: dinov3/configs/train/multidist_tests/vitt_p16_weed.yaml
+  #   ranks_range:
+  #   - 0
+  #   - 1
+  - name: vits
+    config_path: dinov3/configs/train/multidist_tests/vits_p16_weed.yaml
+    ranks_range:
+    - 0
+    - 1
+    # - 4
+  # - name: vitb
+  #   config_path: dinov3/configs/train/multidist_tests/vitb_p16.yaml
+  #   ranks_range:
+  #   - 0
+  #   - 1
+  #   # - 4
+  #   # - 8
+distillation:  # teacher 
+  enabled: true
+  # full_cfg_path: dinov3/configs/train/dinov3_vit7b16_pretrain_weed.yaml
+  full_cfg_path: dinov3/configs/train/dinov3_vit7b16_gram_anchor_weed_distill.yaml
+  # full_cfg_path: dinov3/configs/train/dinov3_vit7b16_high_res_adapt_weed.yaml
+  # full_cfg_path: dinov3/configs/train/vitl_im1k_lin834_weed.yaml
+
+  # checkpoint_path: /mnt/d/BoyangDeng/FoundationModel/dinov3/models_github/dinov3_vitl16_pretrain_lvd1689m-8aa4cbdd.pth
+  # checkpoint_path: /mnt/d/BoyangDeng/FoundationModel/dinov3/weed_fast_trial4/eval/training_124999/teacher_checkpoint.pth
+  checkpoint_path: /mnt/d/BoyangDeng/FoundationModel/dinov2/weed_fast_trial1/eval/training_124999/teacher_checkpoint.pth
+train:
+  dataset_path: ImageNet:split=TRAIN
+  cache_dataset: false
+  centering: "sinkhorn_knopp"
+  compile: true
+  OFFICIAL_EPOCH_LENGTH: 200
+
+ibot:
+  separate_head: true
+
+crops:
+  global_crops_scale:
+  - 0.32
+  - 1.0
+  local_crops_number: 8
+  local_crops_scale:
+  - 0.05
+  - 0.32
+  global_crops_size: 256
+  local_crops_size: 112
+  gram_teacher_crops_size: 512
+  localcrops_subset_of_globalcrops: false
+  share_color_jitter: false
+  horizontal_flips: false
+  gram_teacher_no_distortions: true
+
+evaluation:
+  # eval_period_iterations: 1000
+  eval_period_iterations: 5000
+
+checkpointing:
+  period: 5000
+  max_to_keep: 3
+
+# gram:
+#   use_loss: true
+#   compute_stats: false
+#   loss_weight: 1.0
+#   ema_teacher: false
+#   ckpt: ignore
+#   it_load_ema_teacher: -1
+#   rep_update: true
+#   # update_frequency: 10000
+#   update_frequency: 2000
+#   # it_first_update: 1010000
+#   # it_first_update: 50100
+#   it_first_update: 10100
+#   max_updates: 3
+#   normalized: true
+#   img_level: true
+#   remove_neg: false
+#   remove_only_teacher_neg: false
+#   tokens_used: all
+#   global_teacher_resize_method: bicubic
+#   global_teacher_resize_antialias: false
+#   loss_weight_schedule:
+#     start: 0
+#     peak: 0
+#     end: 2.0
+#     # warmup_epochs: 1000
+#     warmup_epochs: 20
+#     cosine_epochs: 1
+
+optim:
+  epochs: 100
+  optimizer: adamw
+  weight_decay: 0.04
+  weight_decay_end: 0.4
+  lr: 0.001
+  warmup_epochs: 10
+  min_lr: 1.0e-06
+  freeze_last_layer_epochs: 1
+  patch_embed_lr_mult: 0.2
+  dino_head_wd_multiplier: 1.0
+
+  schedule_trunc_extra: 0.0
+  clip_grad: 30.0
+  scaling_rule: sqrt_wrt_1024
+  layerwise_decay: 0.98
+  multi_tensor_optim: true
+  dump_fsdp_weights_path: ''
+  adamw_beta1: 0.9
+  adamw_beta2: 0.99

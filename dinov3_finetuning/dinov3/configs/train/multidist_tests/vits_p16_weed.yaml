@@ -1,0 +1,54 @@
+# this corresponds to the default config
+train:
+  dataset_path: ImageNet:split=TRAIN
+student:
+  drop_path_rate: 0.1
+
+  # arch: vit_7b 
+  # arch: convnext
+  arch: vit_small
+  # arch: vit_base
+  # arch: vit_large
+
+  patch_size: 16
+  layerscale: 1.0e-05
+  patch_drop: 0.0
+  # pretrained_weights: ''
+  pretrained_weights: '../models_github/dinov3_vits16_pretrain_lvd1689m-08c60483.pth'
+
+  # ffn_layer: swiglu64
+  ffn_layer: mlp
+  ffn_ratio: 3
+
+  resume_from_teacher_chkpt: ''
+  # resume_from_teacher_chkpt: '../models_github/dinov3_vits16_pretrain_lvd1689m-08c60483.pth'
+
+  # qkv_bias: false
+  qkv_bias: true
+
+  proj_bias: true
+  ffn_bias: true
+  norm_layer: layernormbf16
+
+  n_storage_tokens: 4
+
+  untie_cls_and_patch_norms: false
+
+  # untie_global_and_local_cls_norm: true
+  untie_global_and_local_cls_norm: false
+
+  mask_k_bias: true
+  in_chans: 3
+  pos_embed_type: rope
+  pos_embed_rope_base: 100
+  pos_embed_rope_min_period: null
+  pos_embed_rope_max_period: null
+  pos_embed_rope_normalize_coords: separate
+  pos_embed_rope_shift_coords: null
+  pos_embed_rope_jitter_coords: null
+  pos_embed_rope_rescale_coords: 2
+  pos_embed_rope_dtype: fp32
+
+  # fp8_enabled: true
+  fp8_enabled: false
+  fp8_filter: blocks

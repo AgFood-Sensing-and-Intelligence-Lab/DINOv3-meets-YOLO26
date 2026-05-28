@@ -1,0 +1,39 @@
+# Ultralytics YOLO26l with DINOv3 Backbone
+nc: 80
+end2end: True 
+reg_max: 1 
+
+# Scaling for 'l' (Large)
+scales:
+  l: [1.00, 1.00, 512] 
+
+backbone:
+  # [from, repeats, module, args]
+  # - [-1, 1, DINOv3Backbone, ["dinov3_vits16", [256, 512, 1024]]] # 0: Returns [P3, P4, P5]
+  - [-1, 1, DINOv3Backbone, ["dinov3_vits16", [512, 512, 512]]] # 0: or 256? feature dim is 384
+  - [0, 1, ExtractFeature, [0]]  # 1: Extract P3 (Stride 8, Ch: 256)
+  - [0, 1, ExtractFeature, [1]]  # 2: Extract P4 (Stride 16, Ch: 512)
+  - [0, 1, ExtractFeature, [2]]  # 3: Extract P5 (Stride 32, Ch: 1024)
+
+head:
+  # --- PANet Down-path ---
+  - [-1, 1, nn.Upsample, [None, 2, "nearest"]] # 6: Upsample P5 -> P4
+  - [[-1, 2], 1, Concat, [1]] # 7: Cat with Backbone P4 (Index 2)
+  - [-1, 2, C3k2, [512, True]] # 8 (P4 intermediate)
+
+  - [-1, 1, nn.Upsample, [None, 2, "nearest"]] # 9: Upsample P4 -> P3
+  # - [[-1, 1, 1], 1, Concat, [1]] # 10: Cat with Backbone P3 (Index 1)
+  - [[-1, 1], 1, Concat, [1]] # 10: Cat with Backbone P3 (Index 1)
+  - [-1, 2, C3k2, [256, True]] # 11 (P3/8-small) -> DETECT BRANCH 1
+
+  # --- PANet Up-path ---
+  - [-1, 1, Conv, [256, 3, 2]] # 12: Downsample P3 -> P4
+  - [[-1, 6], 1, Concat, [1]]  # 13: Cat with Head P4 (Index 8)
+  - [-1, 2, C3k2, [512, True]] # 14 (P4/16-medium) -> DETECT BRANCH 2
+
+  - [-1, 1, Conv, [512, 3, 2]] # 15: Downsample P4 -> P5
+  - [[-1, 3], 1, Concat, [1]]  # 16: Cat with C2PSA (Index 5)
+  # - [-1, 1, C3k2, [1024, True]] # 17 (P5/32-large) -> DETECT BRANCH 3
+  - [-1, 1, C3k2, [1024, True, 0.5, True]]
+
+  - [[9, 12, 15], 1, Detect, [nc]] # 18: Detect(P3, P4, P5)
